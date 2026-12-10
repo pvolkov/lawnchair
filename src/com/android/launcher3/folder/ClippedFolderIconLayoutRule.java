@@ -47,6 +47,16 @@ public class ClippedFolderIconLayoutRule {
     private int mActivePreviewCount = DEFAULT_NUM_ITEMS_IN_PREVIEW;
     private int mPreviewGridSide = DEFAULT_PREVIEW_GRID_SIDE;
     private boolean mUseCircularLayout;
+    private boolean mCenterSingleItem;
+
+    /**
+     * LC-Note: App drawer folders may hold a single app when "Hide single-app folders" is off;
+     * center it there. Workspace folders keep the AOSP layout, where a lone item sits in the
+     * left slot of the two-item layout (e.g. while a folder is being created).
+     */
+    public void setCenterSingleItem(boolean centerSingleItem) {
+        mCenterSingleItem = centerSingleItem;
+    }
 
     /**
      * Initialize the layout rule.
@@ -230,6 +240,10 @@ public class ClippedFolderIconLayoutRule {
 
     /** Launcher3 circular/triangle placement for closed-folder previews. */
     private void getCircularPosition(int index, int curNumItems, float[] result) {
+        if (mCenterSingleItem && curNumItems == 1) {
+            result[0] = result[1] = mAvailableSpace / 2 - (mIconSize * scaleForItem(1, 0)) / 2;
+            return;
+        }
         // The case of two items is homomorphic to the case of one.
         curNumItems = Math.max(curNumItems, 2);
 
