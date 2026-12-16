@@ -43,10 +43,15 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.R;
 import com.android.launcher3.allapps.search.SearchAdapterProvider;
+import com.android.launcher3.folder.Folder;
 import com.android.launcher3.folder.FolderIcon;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.FolderInfo;
+import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.views.ActivityContext;
+
+import java.util.List;
+import java.util.Objects;
 
 /**
  * Adapter for all the apps.
@@ -152,7 +157,19 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
          * Returns true if the items represent the same object
          */
         public boolean isSameAs(AdapterItem other) {
-            return (other.viewType == viewType) && (other.getClass() == getClass());
+            if (other.viewType != viewType || other.getClass() != getClass()) {
+                return false;
+            }
+            if (viewType == VIEW_TYPE_FOLDER) {
+                if (folderInfo == null || other.folderInfo == null) {
+                    return folderInfo == other.folderInfo;
+                }
+                if (folderInfo.id != ItemInfo.NO_ID || other.folderInfo.id != ItemInfo.NO_ID) {
+                    return folderInfo.id == other.folderInfo.id;
+                }
+                return Objects.equals(folderInfo.title, other.folderInfo.title);
+            }
+            return true;
         }
 
         /**
@@ -160,7 +177,34 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
          * as well. Returning true will prevent redrawing of thee item.
          */
         public boolean isContentSame(AdapterItem other) {
+            if (viewType == VIEW_TYPE_FOLDER) {
+                return isFolderContentSame(folderInfo, other.folderInfo);
+            }
             return itemInfo == null && other.itemInfo == null;
+        }
+
+        private static boolean isFolderContentSame(
+                @Nullable FolderInfo a, @Nullable FolderInfo b) {
+            if (a == b) {
+                return true;
+            }
+            if (a == null || b == null) {
+                return false;
+            }
+            if (!Objects.equals(a.title, b.title) || a.options != b.options) {
+                return false;
+            }
+            List<ItemInfo> contentsA = a.getContents();
+            List<ItemInfo> contentsB = b.getContents();
+            if (contentsA.size() != contentsB.size()) {
+                return false;
+            }
+            for (int i = 0; i < contentsA.size(); i++) {
+                if (contentsA.get(i) != contentsB.get(i)) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         @Nullable
@@ -363,6 +407,15 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 // LC: Caddy/Folder in allapps 86b2b025a4f23a068818274020f37ad6d5268363
                 FolderInfo folderInfo = mApps.getAdapterItems().get(position).folderInfo;
                 ViewGroup container = (ViewGroup) holder.itemView;
+                for (int i = 0; i < container.getChildCount(); i++) {
+                    View child = container.getChildAt(i);
+                    if (child instanceof FolderIcon existingIcon) {
+                        Folder openFolder = existingIcon.getFolder();
+                        if (openFolder != null && openFolder.isOpen()) {
+                            openFolder.close(false);
+                        }
+                    }
+                }
                 container.removeAllViews();
                 // LC-Note: Implement long-press support for folder type for purposes like showing popup
                 FolderIcon folderIcon = FolderIcon.inflateFolderAndIcon(
