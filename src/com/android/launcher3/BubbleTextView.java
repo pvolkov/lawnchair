@@ -360,6 +360,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         cancelDotScaleAnim();
         mDotParams.scale = 0f;
         mForceHideDot = false;
+        mSkipUserBadge = false;
         setBackground(null);
 
         mLineIndicatorColor = Color.TRANSPARENT;
