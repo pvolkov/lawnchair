@@ -177,6 +177,8 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
          * as well. Returning true will prevent redrawing of thee item.
          */
         public boolean isContentSame(AdapterItem other) {
+            // Folder items carry their data in folderInfo, not itemInfo, so they must be
+            // compared by folder contents or DiffUtil never redraws them after an edit.
             if (viewType == VIEW_TYPE_FOLDER) {
                 return isFolderContentSame(folderInfo, other.folderInfo);
             }
