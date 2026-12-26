@@ -438,7 +438,6 @@ dependencies {
     coreLibraryDesugaring libs.android.desugarJdkLibs
 
     implementation libs.androidx.profileinstaller
-    baselineProfile projects.baselineProfile
 
     implementation libs.androidx.recyclerview
     implementation libs.androidx.preference.ktx
@@ -456,6 +455,8 @@ dependencies {
     implementation platform(libs.compose.bom)
     implementation libs.compose.ui
     implementation libs.compose.ui.util
+    implementation libs.blur.engine.view
+    implementation libs.blur.engine.compose
     implementation libs.compose.ui.graphics
     implementation libs.bundles.graphics
     debugImplementation libs.compose.ui.tooling
@@ -499,7 +500,6 @@ dependencies {
         exclude group: "com.github.skydoves", module: "balloon"
     }
 
-    implementation libs.hoko.blur
 
     implementation libs.androidx.window
 

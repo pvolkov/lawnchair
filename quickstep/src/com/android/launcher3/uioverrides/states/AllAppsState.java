@@ -29,6 +29,7 @@ import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.R;
+import com.android.launcher3.Utilities;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.ScrimColors;
 import com.android.quickstep.util.BaseDepthControllerImpl;
@@ -36,6 +37,8 @@ import com.android.systemui.shared.system.InteractionJankMonitorWrapper;
 
 import java.util.concurrent.TimeUnit;
 
+import app.lawnchair.theme.blur.BlurTokens;
+import app.lawnchair.theme.blur.HomeBackdrop;
 import app.lawnchair.util.LawnchairUtilsKt;
 
 /**
@@ -163,7 +166,7 @@ public class AllAppsState extends LauncherState {
         return new PageAlphaProvider(DECELERATE_2) {
             @Override
             public float getPageAlpha(int pageIndex) {
-                return isWorkspaceVisible(launcher.getDeviceProfile())
+                return isWorkspaceVisible(launcher)
                         ? superPageAlphaProvider.getPageAlpha(pageIndex)
                         : 0;
             }
@@ -173,14 +176,22 @@ public class AllAppsState extends LauncherState {
     @Override
     public int getVisibleElements(Launcher launcher) {
         int elements = ALL_APPS_CONTENT | FLOATING_SEARCH_BAR;
-        if (isWorkspaceVisible(launcher.getDeviceProfile())) {
+        if (isWorkspaceVisible(launcher)) {
             elements |= HOTSEAT_ICONS;
         }
         return elements;
     }
 
-    private static boolean isWorkspaceVisible(DeviceProfile deviceProfile) {
-        return deviceProfile.getDeviceProperties().isTablet() || (Flags.allAppsSheetForHandheld() && Flags.allAppsBlur());
+    private static boolean isWorkspaceVisible(Launcher launcher) {
+        // LC: On phones the workspace shows behind the drawer only to be blurred. Without the blur
+        // (Glass & blur's drawer surface off) its icons would show through sharp, so hide it.
+        return launcher.getDeviceProfile().getDeviceProperties().isTablet()
+                || (Flags.allAppsSheetForHandheld() && Flags.allAppsBlur()
+                        && BlurTokens.isDepthBlurEnabled(launcher)
+                        // Below API 31 the icons can't be blurred (no RenderEffect), so with the
+                        // cached backdrop as the drawer blur they would show through sharp.
+                        && (Utilities.ATLEAST_S || HomeBackdrop.current() == null
+                                || !HomeBackdrop.current().getCoversDepth()));
     }
 
     @Override
